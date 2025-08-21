@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use PhpParser\Node\Stmt\TryCatch;
@@ -31,19 +32,38 @@ class AuthController extends Controller
                 'text_password.max' => 'O senha não deve conter mais que :max caracteres',
             ]
         );
-        $user_name = $request->input('text_username');
-        $user_password = $request->input('text_password');
+        $username  = $request->input('text_username');
+        $password  = $request->input('text_password');
 
-        try {
-            DB::connection()->getPdo();
-            echo 'Connection is OK!';
-        } catch (\PDOException $e) {
-            echo "Connection failed: " . $e->getMessage();
+        // check if user exists
+        $user = User::where('username', $username )->where('deleted_at', NULL)->first();
+
+        if(!$user){
+            return redirect()->back()->withInput()->with('loginError', 'Usuário ou senha inconrretos');
         }
+
+        // check if passwaord is corret
+        if(!password_verify($password, $user->password)){
+            return redirect()->back()->withInput()->with('loginError', 'Usuário ou senha inconrretos');
+        }
+
+        // upadate last login
+        $user->last_login = date('Y-m-d H:i:s');
+        $user->save();
+
+        // login user
+        session([
+            'user' => [
+                'id' => $user->id,
+                'username' => $user->password
+            ]
+        ]);
     }
 
     public function logout()
     {
-        echo 'logout';
+        // logout from the aplication
+        session()->forget('user');
+        return redirect()->to('/login');
     }
 }

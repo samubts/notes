@@ -58,6 +58,8 @@ class AuthController extends Controller
                 'username' => $user->password
             ]
         ]);
+
+        return redirect()->to('/');
     }
 
     public function logout()
